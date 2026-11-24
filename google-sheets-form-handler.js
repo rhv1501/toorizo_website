@@ -66,17 +66,24 @@ function doPost(e) {
 function processContactForm(data, timestamp) {
   const sheet = getOrCreateSheet(SHEETS.contact);
 
-  // Set up headers if the sheet is empty
+  // Set up or update headers if missing
   setupContactFormHeaders(sheet);
 
   // Add the new row
   sheet.appendRow([
     timestamp,
-    data.name,
-    data.email,
-    data.phone,
-    data.people,
-    data.message,
+    data.name || "",
+    data.email || "",
+    data.phone || "",
+    data.people || "",
+    data.message || "",
+    data.utm_source || "",
+    data.utm_medium || "",
+    data.utm_campaign || "",
+    data.utm_term || "",
+    data.utm_content || "",
+    data.landing_page || "",
+    data.referrer || "",
   ]);
 }
 
@@ -86,11 +93,23 @@ function processContactForm(data, timestamp) {
 function processChatMessage(data, timestamp) {
   const sheet = getOrCreateSheet(SHEETS.chat);
 
-  // Set up headers if the sheet is empty
+  // Set up or update headers if missing
   setupChatMessageHeaders(sheet);
 
   // Add the new row
-  sheet.appendRow([timestamp, data.name || "", data.email || "", data.message]);
+  sheet.appendRow([
+    timestamp,
+    data.name || "",
+    data.email || "",
+    data.message || "",
+    data.utm_source || "",
+    data.utm_medium || "",
+    data.utm_campaign || "",
+    data.utm_term || "",
+    data.utm_content || "",
+    data.landing_page || "",
+    data.referrer || "",
+  ]);
 }
 
 /**
@@ -99,22 +118,68 @@ function processChatMessage(data, timestamp) {
 function processJourneyForm(data, timestamp) {
   const sheet = getOrCreateSheet(SHEETS.journey);
 
-  // Set up headers if the sheet is empty
+  // Set up or update headers if missing
   setupJourneyFormHeaders(sheet);
 
   // Add the new row
   sheet.appendRow([
     timestamp,
-    data.name,
-    data.email,
-    data.phone,
-    data.destination,
-    data.startDate,
-    data.endDate,
-    data.travelers,
-    data.budget,
-    data.preferences,
+    data.name || "",
+    data.email || "",
+    data.phone || "",
+    data.destination || "",
+    data.startDate || "",
+    data.endDate || "",
+    data.travelers || "",
+    data.budget || "",
+    data.preferences || "",
+    data.utm_source || "",
+    data.utm_medium || "",
+    data.utm_campaign || "",
+    data.utm_term || "",
+    data.utm_content || "",
+    data.landing_page || "",
+    data.referrer || "",
   ]);
+}
+
+/**
+ * Common UTM & Attribution headers
+ */
+const UTM_HEADERS = [
+  "UTM Source",
+  "UTM Medium",
+  "UTM Campaign",
+  "UTM Term",
+  "UTM Content",
+  "Landing Page",
+  "Referrer",
+];
+
+/**
+ * Ensure all headers exist in row 1, automatically adding missing ones
+ */
+function ensureHeaders(sheet, expectedHeaders) {
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(expectedHeaders);
+    formatHeaderRow(sheet);
+    return;
+  }
+
+  const lastCol = sheet.getLastColumn();
+  if (lastCol > 0) {
+    const existingHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+    const missingHeaders = expectedHeaders.filter(
+      (header) => !existingHeaders.includes(header)
+    );
+
+    if (missingHeaders.length > 0) {
+      for (let i = 0; i < missingHeaders.length; i++) {
+        sheet.getRange(1, lastCol + 1 + i).setValue(missingHeaders[i]);
+      }
+      formatHeaderRow(sheet);
+    }
+  }
 }
 
 /**
@@ -133,57 +198,53 @@ function getOrCreateSheet(sheetName) {
 }
 
 /**
- * Set up headers for the contact form sheet if it's empty
+ * Set up headers for the contact form sheet
  */
 function setupContactFormHeaders(sheet) {
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow([
-      "Timestamp",
-      "Name",
-      "Email",
-      "Phone",
-      "Number of People",
-      "Message",
-    ]);
-
-    // Format the header row
-    formatHeaderRow(sheet);
-  }
+  const headers = [
+    "Timestamp",
+    "Name",
+    "Email",
+    "Phone",
+    "Number of People",
+    "Message",
+    ...UTM_HEADERS,
+  ];
+  ensureHeaders(sheet, headers);
 }
 
 /**
- * Set up headers for the chat message sheet if it's empty
+ * Set up headers for the chat message sheet
  */
 function setupChatMessageHeaders(sheet) {
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(["Timestamp", "Name", "Email", "Message"]);
-
-    // Format the header row
-    formatHeaderRow(sheet);
-  }
+  const headers = [
+    "Timestamp",
+    "Name",
+    "Email",
+    "Message",
+    ...UTM_HEADERS,
+  ];
+  ensureHeaders(sheet, headers);
 }
 
 /**
- * Set up headers for the journey planning sheet if it's empty
+ * Set up headers for the journey planning sheet
  */
 function setupJourneyFormHeaders(sheet) {
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow([
-      "Timestamp",
-      "Name",
-      "Email",
-      "Phone",
-      "Destination",
-      "Start Date",
-      "End Date",
-      "Number of Travelers",
-      "Budget/Additional Info",
-      "Preferences/Must-Sees",
-    ]);
-
-    // Format the header row
-    formatHeaderRow(sheet);
-  }
+  const headers = [
+    "Timestamp",
+    "Name",
+    "Email",
+    "Phone",
+    "Destination",
+    "Start Date",
+    "End Date",
+    "Number of Travelers",
+    "Budget/Additional Info",
+    "Preferences/Must-Sees",
+    ...UTM_HEADERS,
+  ];
+  ensureHeaders(sheet, headers);
 }
 
 /**

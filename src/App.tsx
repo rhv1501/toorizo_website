@@ -6,6 +6,7 @@ import { Routes, Route, useLocation } from "react-router-dom";
 import { useEffect, Suspense, lazy } from "react";
 import { ScrollToTop } from "./components/ScrollToTop";
 import FloatingChatButton from "./components/FloatingChatButton";
+import { captureAndStoreUTMs } from "./utils/utm";
 
 // Lazy load pages for code splitting
 const HomePage = lazy(() => import("./pages/HomePage"));
@@ -49,6 +50,9 @@ const App = () => {
   }, []);
 
   useEffect(() => {
+    // Capture and persist UTM tracking parameters
+    captureAndStoreUTMs();
+
     // GTM event for page view
     if (typeof window !== "undefined" && (window as any).dataLayer) {
       (window as any).dataLayer.push({

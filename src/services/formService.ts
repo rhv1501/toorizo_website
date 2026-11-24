@@ -29,6 +29,21 @@ export interface JourneyFormData {
 const GOOGLE_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbzXhIpsNvXsR-jj9GAyp7Re-j-6UxO56QXzDpGi_EOBHgX6kfQII3CKxIFVhSLkmR9y/exec';
 
 import { formatTimestampForSheet } from "@/lib/utils";
+import { getStoredUTMs } from "@/utils/utm";
+
+/**
+ * Helper to append all UTM parameters and attribution data to FormData
+ */
+const attachUTMData = (formData: FormData): void => {
+  const utms = getStoredUTMs();
+  formData.append('utm_source', utms.utm_source);
+  formData.append('utm_medium', utms.utm_medium);
+  formData.append('utm_campaign', utms.utm_campaign);
+  formData.append('utm_term', utms.utm_term);
+  formData.append('utm_content', utms.utm_content);
+  formData.append('landing_page', utms.landing_page);
+  formData.append('referrer', utms.referrer);
+};
 
 /**
  * Submit contact form data to Google Sheets
@@ -44,7 +59,8 @@ export const submitContactForm = async (data: ContactFormData) => {
     formData.append('phone', data.phone);
     formData.append('people', data.people.toString());
     formData.append('message', data.message);
-  formData.append('timestamp', formatTimestampForSheet(new Date()));
+    formData.append('timestamp', formatTimestampForSheet(new Date()));
+    attachUTMData(formData);
 
     const response = await fetch(GOOGLE_SHEET_API_URL, {
       method: 'POST',
@@ -74,7 +90,8 @@ export const submitChatMessage = async (data: ChatMessageData) => {
     formData.append('name', data.name || '');
     formData.append('email', data.email || '');
     formData.append('message', data.message);
-  formData.append('timestamp', formatTimestampForSheet(new Date()));
+    formData.append('timestamp', formatTimestampForSheet(new Date()));
+    attachUTMData(formData);
 
     const response = await fetch(GOOGLE_SHEET_API_URL, {
       method: 'POST',
@@ -110,7 +127,8 @@ export const submitJourneyForm = async (data: JourneyFormData) => {
     formData.append('travelers', data.travelers.toString());
     formData.append('budget', data.budget);
     formData.append('preferences', data.preferences);
-  formData.append('timestamp', formatTimestampForSheet(new Date()));
+    formData.append('timestamp', formatTimestampForSheet(new Date()));
+    attachUTMData(formData);
 
     const response = await fetch(GOOGLE_SHEET_API_URL, {
       method: 'POST',

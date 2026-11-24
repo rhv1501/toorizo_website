@@ -66,6 +66,13 @@ The Google Apps Script automatically:
    - Phone
    - Number of People
    - Message
+   - UTM Source
+   - UTM Medium
+   - UTM Campaign
+   - UTM Term
+   - UTM Content
+   - Landing Page
+   - Referrer
 
 2. **Chat Messages** (Sheet name: "Chat Messages")
 
@@ -73,6 +80,13 @@ The Google Apps Script automatically:
    - Name
    - Email
    - Message
+   - UTM Source
+   - UTM Medium
+   - UTM Campaign
+   - UTM Term
+   - UTM Content
+   - Landing Page
+   - Referrer
 
 3. **Journey Planning** (Sheet name: "Journey Planning")
    - Timestamp
@@ -85,6 +99,13 @@ The Google Apps Script automatically:
    - Number of Travelers
    - Budget/Additional Info
    - Preferences/Must-Sees
+   - UTM Source
+   - UTM Medium
+   - UTM Campaign
+   - UTM Term
+   - UTM Content
+   - Landing Page
+   - Referrer
 
 ## Customization
 
