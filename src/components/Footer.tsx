@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { trackWhatsAppClick } from "@/services/formService";
 import {
   MapPin,
   Phone,
@@ -198,6 +199,7 @@ const Footer = () => {
                   href="https://wa.me/918148815750?text=Hi%2C%20I%20am%20interested%20in%20your%20tour%20package"
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackWhatsAppClick("Footer")}
                   className="text-gray-300 hover:text-toorizo-gold transition-colors"
                 >
                   +91 8148815750

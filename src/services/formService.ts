@@ -26,7 +26,7 @@ export interface JourneyFormData {
 
 // Google Sheets API endpoint for your published sheet
 // You will need to deploy a Google Apps Script Web App as a middleware
-const GOOGLE_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbzXhIpsNvXsR-jj9GAyp7Re-j-6UxO56QXzDpGi_EOBHgX6kfQII3CKxIFVhSLkmR9y/exec';
+const GOOGLE_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwJ_mgDvskc26h8dNoVRXi82BnBnVHVK0Yw3Ud9WCw1-SDIC-e5esIk2rGHsufjLO1M/exec';
 
 import { formatTimestampForSheet } from "@/lib/utils";
 import { getStoredUTMs } from "@/utils/utm";
@@ -143,5 +143,32 @@ export const submitJourneyForm = async (data: JourneyFormData) => {
   } catch (error) {
     console.error("Error submitting journey form:", error);
     throw error;
+  }
+};
+
+/**
+ * Track WhatsApp button click in the background without blocking navigation or UI/UX
+ * @param buttonLocation Where on the site the WhatsApp button was clicked
+ */
+export const trackWhatsAppClick = (buttonLocation: string = "Floating Button"): void => {
+  try {
+    const formData = new FormData();
+    formData.append('type', 'whatsapp');
+    formData.append('button_location', buttonLocation);
+    formData.append('page_path', typeof window !== 'undefined' ? window.location.pathname : '');
+    formData.append('timestamp', formatTimestampForSheet(new Date()));
+    attachUTMData(formData);
+
+    // Fire-and-forget with keepalive so WhatsApp opens immediately with 0ms delay
+    fetch(GOOGLE_SHEET_API_URL, {
+      method: 'POST',
+      body: formData,
+      keepalive: true,
+      mode: 'no-cors',
+    }).catch(() => {
+      // Silently ignore network errors so user navigation is never disrupted
+    });
+  } catch {
+    // Never block user journey
   }
 };

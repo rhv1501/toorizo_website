@@ -8,7 +8,7 @@ import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { useForm } from "react-hook-form";
 import { useState, useEffect } from "react";
-import { submitChatMessage } from "@/services/formService";
+import { submitChatMessage, trackWhatsAppClick } from "@/services/formService";
 import { toast } from "sonner";
 import { trackMetaEvent } from "@/utils/gtm";
 
@@ -44,6 +44,7 @@ export function ChatDialog({
   */
   // Handler for WhatsApp button
   const handleWhatsapp = () => {
+    trackWhatsAppClick("Chat Dialog");
     window.open(
       "https://wa.me/919940415750?text=Hi%2C%20I%20am%20interested%20in%20your%20tour%20package",
       "_blank"

@@ -1,5 +1,6 @@
 // WhatsApp icon image is served from public folder
 import { trackMetaEvent } from "@/utils/gtm";
+import { trackWhatsAppClick } from "@/services/formService";
 
 const WHATSAPP_LINK =
   "https://wa.me/918148815750?text=Hi%2C%20I%20am%20interested%20in%20your%20tour%20package";
@@ -7,6 +8,7 @@ const WHATSAPP_LINK =
 const FloatingContactButton = () => {
   const handleWhatsAppClick = () => {
     trackMetaEvent("Contact", { button: "whatsapp" });
+    trackWhatsAppClick("Floating Button");
     window.open(WHATSAPP_LINK, "_blank");
   };
 
