@@ -5,11 +5,12 @@
  */
 
 // These are the spreadsheet ID and sheet names where data will be stored
-const SPREADSHEET_ID = "1e1NrGn1HIAaWPhm-hOsezI5aFQ3bAtmfIJr-jVNbtUI";
+const SPREADSHEET_ID = "1e1NrGn1HIAaWPhm-hOsezI5aFQ3bAtmfIJr-jVNbtUI"; // Replace with your actual spreadsheet ID
 const SHEETS = {
   contact: "Contact Form",
   chat: "Chat Messages",
   journey: "Journey Planning",
+  whatsapp: "WhatsApp",
 };
 
 /**
@@ -32,6 +33,8 @@ function doPost(e) {
       processChatMessage(data, timestamp);
     } else if (type === "journey") {
       processJourneyForm(data, timestamp);
+    } else if (type === "whatsapp") {
+      processWhatsAppClick(data, timestamp);
     } else {
       // If type is not recognized
       return ContentService.createTextOutput(
@@ -66,18 +69,24 @@ function doPost(e) {
 function processContactForm(data, timestamp) {
   const sheet = getOrCreateSheet(SHEETS.contact);
 
-  // Set up headers if the sheet is empty
+  // Set up or update headers if missing
   setupContactFormHeaders(sheet);
 
-  // Add the new row
-  sheet.appendRow([
-    timestamp,
-    data.name,
-    data.email,
-    data.phone,
-    data.people,
-    data.message,
-  ]);
+  // Map values by header name so custom client columns (e.g., STATUS, LOCATION, NOTES) stay untouched
+  const fieldMap = Object.assign(
+    {
+      Timestamp: timestamp,
+      Date: timestamp,
+      Name: data.name || "",
+      Email: data.email || "",
+      Phone: data.phone || "",
+      "Number of People": data.people || "",
+      Message: data.message || "",
+    },
+    getUTMFieldMap(data)
+  );
+
+  appendRowByHeaders(sheet, fieldMap);
 }
 
 /**
@@ -86,11 +95,21 @@ function processContactForm(data, timestamp) {
 function processChatMessage(data, timestamp) {
   const sheet = getOrCreateSheet(SHEETS.chat);
 
-  // Set up headers if the sheet is empty
+  // Set up or update headers if missing
   setupChatMessageHeaders(sheet);
 
-  // Add the new row
-  sheet.appendRow([timestamp, data.name || "", data.email || "", data.message]);
+  const fieldMap = Object.assign(
+    {
+      Timestamp: timestamp,
+      Date: timestamp,
+      Name: data.name || "",
+      Email: data.email || "",
+      Message: data.message || "",
+    },
+    getUTMFieldMap(data)
+  );
+
+  appendRowByHeaders(sheet, fieldMap);
 }
 
 /**
@@ -99,22 +118,128 @@ function processChatMessage(data, timestamp) {
 function processJourneyForm(data, timestamp) {
   const sheet = getOrCreateSheet(SHEETS.journey);
 
-  // Set up headers if the sheet is empty
+  // Set up or update headers if missing
   setupJourneyFormHeaders(sheet);
 
-  // Add the new row
-  sheet.appendRow([
-    timestamp,
-    data.name,
-    data.email,
-    data.phone,
-    data.destination,
-    data.startDate,
-    data.endDate,
-    data.travelers,
-    data.budget,
-    data.preferences,
-  ]);
+  const fieldMap = Object.assign(
+    {
+      Timestamp: timestamp,
+      Date: timestamp,
+      Name: data.name || "",
+      Email: data.email || "",
+      Phone: data.phone || "",
+      Destination: data.destination || "",
+      "Start Date": data.startDate || "",
+      "End Date": data.endDate || "",
+      "Number of Travelers": data.travelers || "",
+      "Budget/Additional Info": data.budget || "",
+      "Preferences/Must-Sees": data.preferences || "",
+    },
+    getUTMFieldMap(data)
+  );
+
+  appendRowByHeaders(sheet, fieldMap);
+}
+
+/**
+ * Process WhatsApp button click tracking
+ */
+function processWhatsAppClick(data, timestamp) {
+  const sheet = getOrCreateSheet(SHEETS.whatsapp);
+
+  // Set up or update headers if missing
+  setupWhatsAppHeaders(sheet);
+
+  const fieldMap = Object.assign(
+    {
+      Timestamp: timestamp,
+      Date: timestamp,
+      "Button Location": data.button_location || "",
+      "Page Path": data.page_path || "",
+    },
+    getUTMFieldMap(data)
+  );
+
+  appendRowByHeaders(sheet, fieldMap);
+}
+
+/**
+ * Build a UTM field map from request parameters
+ */
+function getUTMFieldMap(data) {
+  return {
+    "UTM Source": data.utm_source || "",
+    "UTM Medium": data.utm_medium || "",
+    "UTM Campaign": data.utm_campaign || "",
+    "UTM Term": data.utm_term || "",
+    "UTM Content": data.utm_content || "",
+    "Landing Page": data.landing_page || "",
+    Referrer: data.referrer || "",
+  };
+}
+
+/**
+ * Append a row by matching field names to Row 1 header names.
+ * Leaves any custom/manual columns untouched.
+ */
+function appendRowByHeaders(sheet, fieldMap) {
+  const lastCol = sheet.getLastColumn();
+  if (lastCol === 0) return;
+
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  const row = headers.map(function (header) {
+    const key = String(header).trim();
+    return Object.prototype.hasOwnProperty.call(fieldMap, key) ? fieldMap[key] : "";
+  });
+
+  sheet.appendRow(row);
+}
+
+/**
+ * Common UTM & Attribution headers
+ */
+const UTM_HEADERS = [
+  "UTM Source",
+  "UTM Medium",
+  "UTM Campaign",
+  "UTM Term",
+  "UTM Content",
+  "Landing Page",
+  "Referrer",
+];
+
+/**
+ * Ensure headers exist in row 1.
+ * For empty sheets, creates all default headers.
+ * For existing sheets, only appends missing UTM headers so removed/renamed columns aren't re-added.
+ */
+function ensureHeaders(sheet, defaultHeaders) {
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(defaultHeaders);
+    formatHeaderRow(sheet);
+    return;
+  }
+
+  const lastCol = sheet.getLastColumn();
+  if (lastCol > 0) {
+    const existingHeaders = sheet
+      .getRange(1, 1, 1, lastCol)
+      .getValues()[0]
+      .map(function (h) {
+        return String(h).trim();
+      });
+
+    const missingUTMHeaders = UTM_HEADERS.filter(
+      (header) => !existingHeaders.includes(header)
+    );
+
+    if (missingUTMHeaders.length > 0) {
+      for (let i = 0; i < missingUTMHeaders.length; i++) {
+        sheet.getRange(1, lastCol + 1 + i).setValue(missingUTMHeaders[i]);
+      }
+      formatHeaderRow(sheet);
+    }
+  }
 }
 
 /**
@@ -133,57 +258,66 @@ function getOrCreateSheet(sheetName) {
 }
 
 /**
- * Set up headers for the contact form sheet if it's empty
+ * Set up headers for the contact form sheet
  */
 function setupContactFormHeaders(sheet) {
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow([
-      "Timestamp",
-      "Name",
-      "Email",
-      "Phone",
-      "Number of People",
-      "Message",
-    ]);
-
-    // Format the header row
-    formatHeaderRow(sheet);
-  }
+  const headers = [
+    "Timestamp",
+    "Name",
+    "Email",
+    "Phone",
+    "Number of People",
+    "Message",
+    ...UTM_HEADERS,
+  ];
+  ensureHeaders(sheet, headers);
 }
 
 /**
- * Set up headers for the chat message sheet if it's empty
+ * Set up headers for the chat message sheet
  */
 function setupChatMessageHeaders(sheet) {
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(["Timestamp", "Name", "Email", "Message"]);
-
-    // Format the header row
-    formatHeaderRow(sheet);
-  }
+  const headers = [
+    "Timestamp",
+    "Name",
+    "Email",
+    "Message",
+    ...UTM_HEADERS,
+  ];
+  ensureHeaders(sheet, headers);
 }
 
 /**
- * Set up headers for the journey planning sheet if it's empty
+ * Set up headers for the journey planning sheet
  */
 function setupJourneyFormHeaders(sheet) {
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow([
-      "Timestamp",
-      "Name",
-      "Email",
-      "Phone",
-      "Destination",
-      "Start Date",
-      "End Date",
-      "Number of Travelers",
-      "Budget/Additional Info",
-      "Preferences/Must-Sees",
-    ]);
+  const headers = [
+    "Timestamp",
+    "Name",
+    "Email",
+    "Phone",
+    "Destination",
+    "Start Date",
+    "End Date",
+    "Number of Travelers",
+    "Budget/Additional Info",
+    "Preferences/Must-Sees",
+    ...UTM_HEADERS,
+  ];
+  ensureHeaders(sheet, headers);
+}
 
-    // Format the header row
-    formatHeaderRow(sheet);
-  }
+/**
+ * Set up headers for the WhatsApp clicks sheet
+ */
+function setupWhatsAppHeaders(sheet) {
+  const headers = [
+    "Timestamp",
+    "Button Location",
+    "Page Path",
+    ...UTM_HEADERS,
+  ];
+  ensureHeaders(sheet, headers);
 }
 
 /**

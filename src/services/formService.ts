@@ -26,7 +26,7 @@ export interface JourneyFormData {
 
 // Google Sheets API endpoint for your published sheet
 // You will need to deploy a Google Apps Script Web App as a middleware
-const GOOGLE_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwJ_mgDvskc26h8dNoVRXi82BnBnVHVK0Yw3Ud9WCw1-SDIC-e5esIk2rGHsufjLO1M/exec';
+const GOOGLE_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbxpJ12KwunSxvI0cvp647nbQTqNKxSM0TotgKVFCz5p2qm8n3Pc1NwKUxLrvF1ttdF_/exec';
 
 import { formatTimestampForSheet } from "@/lib/utils";
 import { getStoredUTMs } from "@/utils/utm";
@@ -41,6 +41,13 @@ const attachUTMData = (formData: FormData): void => {
   formData.append('utm_campaign', utms.utm_campaign);
   formData.append('utm_term', utms.utm_term);
   formData.append('utm_content', utms.utm_content);
+  formData.append('utm_creative', utms.utm_creative);
+  formData.append('utm_matchtype', utms.utm_matchtype);
+  formData.append('network', utms.network);
+  formData.append('device', utms.device);
+  formData.append('devicemodel', utms.devicemodel);
+  formData.append('searchterm', utms.searchterm);
+  formData.append('gclid', utms.gclid);
   formData.append('landing_page', utms.landing_page);
   formData.append('referrer', utms.referrer);
 };
